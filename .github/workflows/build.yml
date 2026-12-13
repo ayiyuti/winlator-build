@@ -13,8 +13,17 @@ jobs:
           java-version: '17'
       - name: Install Android SDK components
         run: |
-          yes | sdkmanager --licenses || true
-          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+          export ANDROID_HOME=${ANDROID_HOME:-/usr/local/lib/android/sdk}
+          SDKM=$(ls -d $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager 2>/dev/null || ls -d $ANDROID_HOME/cmdline-tools/*/bin/sdkmanager 2>/dev/null | head -1)
+          if [ -z "$SDKM" ]; then
+            wget -q https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -O /tmp/cmdtools.zip
+            mkdir -p $ANDROID_HOME/cmdline-tools
+            unzip -q /tmp/cmdtools.zip -d $ANDROID_HOME/cmdline-tools
+            mv $ANDROID_HOME/cmdline-tools/cmdline-tools $ANDROID_HOME/cmdline-tools/latest
+            SDKM=$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager
+          fi
+          yes | $SDKM --sdk_root=$ANDROID_HOME --licenses || true
+          $SDKM --sdk_root=$ANDROID_HOME "platforms;android-35" "build-tools;35.0.0"
       - name: Build
         run: ./gradlew :app:assembleDebug --no-daemon --stacktrace
       - uses: actions/upload-artifact@v4
